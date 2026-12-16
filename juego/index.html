@@ -94,6 +94,18 @@ parts.push({x:c.x+ox,y:c.y+oy,vx:c.vx*.4+ox/dist*s+rnd(-30,30),vy:c.vy*.4+oy/dis
 const reset=()=>{ship={x:W/2,y:H/2,a:-Math.PI/2,vx:0,vy:0};cookies=[];bullets=[];parts=[];score=0;lives=3;wave=1;inv=1.5;spawnT=0;pups=[];pupT=0;pupNext=rnd(10,16);rapid=0;spawnWave();hud()};
 const crumbs=(x,y,n,col)=>{for(let i=0;i<n;i++){const a=rnd(0,TAU),s=rnd(40,220);parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:rnd(.4,1),t:0,c:col||(Math.random()<.7?'#d39a57':'#3a2010'),s:rnd(1.5,3.5)})}};
 const wrap=o=>{const m=o.r||0;if(o.x<-m)o.x+=W+2*m;if(o.x>W+m)o.x-=W+2*m;if(o.y<-m)o.y+=H+2*m;if(o.y>H+m)o.y-=H+2*m};
+// --- sonidos arcade (sintetizados) ---
+let AC=null,MASTER=null;const sfxInit=()=>{if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();MASTER=AC.createGain();MASTER.gain.value=.5;MASTER.connect(AC.destination)}catch(e){return}}if(AC.state!=='running')AC.resume()};
+addEventListener('pointerdown',sfxInit);addEventListener('keydown',sfxInit);
+const ok=()=>AC&&AC.state==='running'&&!document.hidden;
+const sfxShot=()=>{if(!ok())return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type='square';o.frequency.setValueAtTime(rapid>0?1250:980,t);o.frequency.exponentialRampToValueAtTime(220,t+.09);
+g.gain.setValueAtTime(.07,t);g.gain.exponentialRampToValueAtTime(.001,t+.1);o.connect(g);g.connect(MASTER);o.start(t);o.stop(t+.11)};
+let NOISE=null;const noise=()=>{if(!NOISE){NOISE=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=NOISE.getChannelData(0);let h=0;for(let i=0;i<d.length;i++){if(i%6===0)h=Math.random()*2-1;d[i]=h}}return NOISE}; // ruido "8 bits"
+const sfxBoom=sz=>{if(!ok())return;const t=AC.currentTime,len=[.6,.42,.28][sz],src=AC.createBufferSource();src.buffer=noise();src.playbackRate.value=[.55,.8,1.15][sz];
+const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime([2600,3200,4200][sz],t);lp.frequency.exponentialRampToValueAtTime(160,t+len);
+const g=AC.createGain();g.gain.setValueAtTime([.32,.24,.17][sz],t);g.gain.exponentialRampToValueAtTime(.001,t+len);src.connect(lp);lp.connect(g);g.connect(MASTER);src.start(t);src.stop(t+len)};
+const sfxWave=()=>{if(!ok())return;const t=AC.currentTime;[523.25,659.25,783.99,1046.5].forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain(),s=t+i*.085;o.type='square';o.frequency.value=f;
+g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(.06,s+.01);g.gain.exponentialRampToValueAtTime(.001,s+(i===3?.38:.12));o.connect(g);g.connect(MASTER);o.start(s);o.stop(s+.4)})};
 const start=()=>{reset();state='play';$('start').classList.add('hidden');$('over').classList.add('hidden')};
 // mensaje antes de la primera partida
 let told=false;const intro=()=>{if(told){start();return}if(state==='intro')return;told=true;state='intro';$('start').classList.add('hidden');
@@ -117,10 +129,10 @@ if(keys.left)ship.a-=3.6*dt;if(keys.right)ship.a+=3.6*dt;
 if(keys.up){ship.vx+=Math.cos(ship.a)*260*dt;ship.vy+=Math.sin(ship.a)*260*dt;if(Math.random()<.6)parts.push({x:ship.x-Math.cos(ship.a)*12,y:ship.y-Math.sin(ship.a)*12,vx:-Math.cos(ship.a+rnd(-.3,.3))*rnd(80,160),vy:-Math.sin(ship.a+rnd(-.3,.3))*rnd(80,160),l:.35,t:0,c:INK,s:1.6})}
 const fr=Math.pow(.5,dt*1.4);ship.vx*=fr;ship.vy*=fr;ship.x+=ship.vx*dt;ship.y+=ship.vy*dt;wrap(ship);
 fireCd-=dt;inv-=dt;
-if(keys.fire&&fireCd<=0){fireCd=rapid>0?.09:.27;bullets.push({x:ship.x+Math.cos(ship.a)*14,y:ship.y+Math.sin(ship.a)*14,vx:Math.cos(ship.a)*560+ship.vx,vy:Math.sin(ship.a)*560+ship.vy,t:0})}
+if(keys.fire&&fireCd<=0){fireCd=rapid>0?.09:.27;sfxShot();bullets.push({x:ship.x+Math.cos(ship.a)*14,y:ship.y+Math.sin(ship.a)*14,vx:Math.cos(ship.a)*560+ship.vx,vy:Math.sin(ship.a)*560+ship.vy,t:0})}
 bullets.forEach(b=>{b.x+=b.vx*dt;b.y+=b.vy*dt;b.t+=dt;wrap(b)});bullets=bullets.filter(b=>b.t<.85);
 cookies.forEach(c=>{c.x+=c.vx*dt;c.y+=c.vy*dt;c.rot+=c.vr*dt;wrap(c)});
-for(const b of bullets)for(const c of cookies){if(!c.dead&&Math.hypot(b.x-c.x,b.y-c.y)<c.r){c.dead=true;b.t=9;score+=[20,50,100][c.sz];burst(c);if(c.sz<2){const k=wave>=3&&c.sz===0?3:2;for(let q=0;q<k;q++)addCookie(c.x,c.y,c.sz+1)}break}}
+for(const b of bullets)for(const c of cookies){if(!c.dead&&Math.hypot(b.x-c.x,b.y-c.y)<c.r){c.dead=true;b.t=9;score+=[20,50,100][c.sz];burst(c);sfxBoom(c.sz);if(c.sz<2){const k=wave>=3&&c.sz===0?3:2;for(let q=0;q<k;q++)addCookie(c.x,c.y,c.sz+1)}break}}
 cookies=cookies.filter(c=>!c.dead);bullets=bullets.filter(b=>b.t<.85);
 // a mitad de oleada entran galletas nuevas desde los bordes
 spawnT+=dt;if(spawnT>Math.max(2.5,7-wave*.6)){spawnT=0;const e=Math.floor(rnd(0,4));addCookie(e===0?-40:e===1?W+40:rnd(0,W),e===2?-40:e===3?H+40:rnd(0,H),Math.random()<.5?1:0)}
@@ -128,7 +140,7 @@ if(inv<=0)for(const c of cookies){if(Math.hypot(ship.x-c.x,ship.y-c.y)<c.r+11){c
 pupT+=dt;if(pupT>pupNext){pupT=0;pupNext=rnd(16,26);let x,y;do{x=rnd(60,W-60);y=rnd(60,H-60)}while(Math.hypot(x-ship.x,y-ship.y)<200);const a=rnd(0,TAU);pups.push({x,y,vx:Math.cos(a)*30,vy:Math.sin(a)*30,t:0,r:0})}
 pups.forEach(u=>{u.t+=dt;u.r+=dt*1.6;u.x+=u.vx*dt;u.y+=u.vy*dt;wrap(u);if(Math.hypot(ship.x-u.x,ship.y-u.y)<22){u.got=true;rapid=RAPID_TIME;for(let i=0;i<26;i++){const a=rnd(0,TAU),v=rnd(60,200);parts.push({x:u.x,y:u.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:rnd(.4,.8),t:0,c:INK,ch:GLY[Math.floor(rnd(0,GLY.length))],fs:10})}}});
 pups=pups.filter(u=>!u.got&&u.t<12);if(rapid>0)rapid=Math.max(0,rapid-dt);
-waveT+=dt;if(!cookies.length||waveT>WAVE_TIME){wave++;spawnWave()}
+waveT+=dt;if(!cookies.length||waveT>WAVE_TIME){wave++;spawnWave();sfxWave()}
 hud()};
 const drawShip=()=>{if(inv>0&&Math.floor(inv*8)%2)return;ctx.save();ctx.translate(ship.x,ship.y);ctx.rotate(ship.a+Math.PI/2);ctx.strokeStyle=INK;ctx.lineWidth=1.6;ctx.lineJoin='round';
 ctx.beginPath();ctx.moveTo(0,-14);ctx.lineTo(10,12);ctx.lineTo(0,6);ctx.lineTo(-10,12);ctx.closePath();ctx.stroke();
