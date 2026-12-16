@@ -416,7 +416,7 @@ return{x,y,z:lp(800,O.z,ss(.6,1,p)),Sz:sz,R:rot(lp(10,18,e),angLerp(yIn,O.yaw,bl
 const tick=t=>{const g=target(),k=reduce?1:.14,tt=t/1000;
 for(const p of['x','y','d','rx','ry','rz'])cur[p]+=(g[p]-cur[p])*k;
 const idle=reduce?0:1-g.e*.7,fy=Math.sin(tt*1.3)*5*idle,fz=Math.sin(tt*.9)*3*idle,fx=Math.sin(tt*.7)*4*idle;
-{const R=rot(cur.rx+fx,cur.ry,cur.rz+fz),Sz=cur.d*.85/1.68,vis=(g.si===2?Math.max(0,(g.se-.75)/.25):g.si===3?Math.max(0,1-g.se/.25):0)*(R[8]>.25?1:0);const dt=spinLast?Math.min(.1,(t-spinLast)/1000):0;spinLast=t;homeW=g.si===0?1-ss(0,.06,g.se):0;if(!reduce){spinAcc+=dt*(24*homeW+spinVel);spinVel*=Math.exp(-dt*.9)}
+{const R=rot(cur.rx+fx,cur.ry,cur.rz+fz),Sz=cur.d*.85/1.68,vis=(g.si===2?Math.max(0,(g.se-.75)/.25):g.si===3?Math.max(0,1-g.se/.25):0)*(R[8]>.25?1:0);droneSnd(g.si===2?Math.max(0,(g.se-.75)/.25):g.si===3?Math.max(0,1-g.se/.25):0);const dt=spinLast?Math.min(.1,(t-spinLast)/1000):0;spinLast=t;homeW=g.si===0?1-ss(0,.06,g.se):0;if(!reduce){spinAcc+=dt*(24*homeW+spinVel);spinVel*=Math.exp(-dt*.9)}
 const atHome=g.si===0&&g.se<.03&&!reduce;const split=g.si===5?ss(.55,1,g.se):0;splitR=[cur.rx+fx,cur.ry,cur.rz+fz];render(cur.x,cur.y+fy,Sz,R,drones(t,cur.x,cur.y+fy,Sz,vis),t,atHome,split);if(atHome){const pt=portal(t,cur.y+fy,Sz*.84);composite(pt.line<0?(pt.up?1e6:-1e6):pt.line,pt.up,pt.lo,t)}track(R,Sz,cur.x,cur.y+fy,vis,t)}
 requestAnimationFrame(tick)};
 requestAnimationFrame(tick);
@@ -474,7 +474,18 @@ addEventListener('scroll',()=>{if(locked&&scrollY>0)scrollTo(0,0)},{passive:true
 // Botón ACEPTAR: desbloquea y lleva al scroll 1
 // Mensaje antes de llegar al scroll 1
 const msg=document.getElementById('msg'),msgText=document.getElementById('msgText');
-document.getElementById('accept').addEventListener('click',()=>{if(msg.classList.contains('on'))return;msgText.textContent='Esto es algunas de las cosas que estan aceptando';delete msgText.dataset.orig;msg.classList.add('on');setTimeout(()=>scramble(msgText),250);
+// --- sonido de los drones (sintetizado, bajito, solo en el scroll de los drones) ---
+let AC=null,droneG=null;const DRONE_VOL=.05;
+const audioInit=()=>{if(AC){AC.resume();return}try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return}
+droneG=AC.createGain();droneG.gain.value=0;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=900;lp.Q.value=.7;lp.connect(droneG);droneG.connect(AC.destination);
+// varios rotores ligeramente desafinados + un batido lento de las hélices
+[[118,-.0],[121.5,.0],[176,0],[236.8,0]].forEach(([f],i)=>{const o=AC.createOscillator();o.type=i<2?'sawtooth':'triangle';o.frequency.value=f;const g=AC.createGain();g.gain.value=i<2?.32:.14;
+const lfo=AC.createOscillator(),lg=AC.createGain();lfo.frequency.value=.13+i*.07;lg.gain.value=f*.012;lfo.connect(lg);lg.connect(o.frequency);lfo.start();o.connect(g);g.connect(lp);o.start()});
+const am=AC.createGain();am.gain.value=.75;const amo=AC.createOscillator(),amg=AC.createGain();amo.frequency.value=23;amg.gain.value=.25;amo.connect(amg);amg.connect(am.gain);amo.start();
+lp.disconnect();lp.connect(am);am.connect(droneG)};
+let droneLast=-1;const droneSnd=v=>{if(!droneG)return;const tgt=document.hidden?0:v*DRONE_VOL;if(Math.abs(tgt-droneLast)<.0005)return;droneLast=tgt;droneG.gain.setTargetAtTime(tgt,AC.currentTime,.25)};
+document.addEventListener('visibilitychange',()=>{if(droneG)droneSnd(0)});
+document.getElementById('accept').addEventListener('click',()=>{audioInit();if(msg.classList.contains('on'))return;msgText.textContent='Esto es algunas de las cosas que estan aceptando';delete msgText.dataset.orig;msg.classList.add('on');setTimeout(()=>scramble(msgText),250);
 setTimeout(()=>{locked=false;document.getElementById('scroll-1').scrollIntoView({behavior:reduce?'auto':'smooth'})},2700);setTimeout(()=>msg.classList.remove('on'),3000)});
 addEventListener('pointermove',e=>{document.body.style.cursor=onCookie(e)?'pointer':''},{passive:true});
 
