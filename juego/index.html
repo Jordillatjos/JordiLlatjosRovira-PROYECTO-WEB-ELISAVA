@@ -83,6 +83,13 @@ const $=id=>document.getElementById(id);
 const hud=()=>{$('score').textContent=score;$('wave').textContent=wave;$('lives').innerHTML=Array.from({length:lives},()=>'<svg width="14" height="14" viewBox="0 0 14 14"><path d="M7 1L12 13L7 10L2 13Z" fill="none" stroke="currentColor"/></svg>').join('')};
 const spawnWave=()=>{tone();waveT=0;const n=4+Math.floor(wave*1.5);for(let i=0;i<n;i++){let x,y;do{x=rnd(0,W);y=rnd(0,H)}while(Math.hypot(x-ship.x,y-ship.y)<220);addCookie(x,y,0)}};
 const addCookie=(x,y,sz)=>{const sp=(1+sz*.6)*rnd(45,85)*(1+wave*.13),a=rnd(0,TAU);cookies.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,r:SIZES[sz],sz,rot:rnd(0,TAU),vr:rnd(-1,1)*.8,spr:sprites[sz][Math.floor(rnd(0,4))]})};
+// explosión en glifos (números y símbolos), como la galleta de la portada
+const GLY='.,:;-+=*1702345689#%&@',GCELL=7;
+const glyphMap=new Map();const cellsOf=spr=>{if(glyphMap.has(spr))return glyphMap.get(spr);const d=spr.width/2,k=spr.width/d,id=spr.getContext('2d').getImageData(0,0,spr.width,spr.height).data,out=[];
+for(let y=GCELL/2;y<d;y+=GCELL)for(let x=GCELL/2;x<d;x+=GCELL){const i=(Math.floor(y*k)*spr.width+Math.floor(x*k))*4;if(id[i+3]<140)continue;const L=(id[i]*.3+id[i+1]*.59+id[i+2]*.11)/255;
+out.push({dx:x-d/2,dy:y-d/2,ch:GLY[Math.min(GLY.length-1,Math.floor(L*GLY.length))],c:`rgb(${id[i]},${id[i+1]},${id[i+2]})`})}glyphMap.set(spr,out);return out};
+const burst=c=>{const co=Math.cos(c.rot),si=Math.sin(c.rot);for(const q of cellsOf(c.spr)){const ox=q.dx*co-q.dy*si,oy=q.dx*si+q.dy*co,dist=Math.hypot(ox,oy)||1,s=rnd(60,240);
+parts.push({x:c.x+ox,y:c.y+oy,vx:c.vx*.4+ox/dist*s+rnd(-30,30),vy:c.vy*.4+oy/dist*s+rnd(-30,30),l:rnd(.5,1.1),t:0,c:q.c,ch:q.ch,fs:GCELL+3})}};
 const reset=()=>{ship={x:W/2,y:H/2,a:-Math.PI/2,vx:0,vy:0};cookies=[];bullets=[];parts=[];score=0;lives=3;wave=1;inv=1.5;spawnT=0;spawnWave();hud()};
 const crumbs=(x,y,n,col)=>{for(let i=0;i<n;i++){const a=rnd(0,TAU),s=rnd(40,220);parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:rnd(.4,1),t:0,c:col||(Math.random()<.7?'#d39a57':'#3a2010'),s:rnd(1.5,3.5)})}};
 const wrap=o=>{const m=o.r||0;if(o.x<-m)o.x+=W+2*m;if(o.x>W+m)o.x-=W+2*m;if(o.y<-m)o.y+=H+2*m;if(o.y>H+m)o.y-=H+2*m};
@@ -112,7 +119,7 @@ fireCd-=dt;inv-=dt;
 if(keys.fire&&fireCd<=0){fireCd=.27;bullets.push({x:ship.x+Math.cos(ship.a)*14,y:ship.y+Math.sin(ship.a)*14,vx:Math.cos(ship.a)*560+ship.vx,vy:Math.sin(ship.a)*560+ship.vy,t:0})}
 bullets.forEach(b=>{b.x+=b.vx*dt;b.y+=b.vy*dt;b.t+=dt;wrap(b)});bullets=bullets.filter(b=>b.t<.85);
 cookies.forEach(c=>{c.x+=c.vx*dt;c.y+=c.vy*dt;c.rot+=c.vr*dt;wrap(c)});
-for(const b of bullets)for(const c of cookies){if(!c.dead&&Math.hypot(b.x-c.x,b.y-c.y)<c.r){c.dead=true;b.t=9;score+=[20,50,100][c.sz];crumbs(c.x,c.y,10+c.r);if(c.sz<2){const k=wave>=3&&c.sz===0?3:2;for(let q=0;q<k;q++)addCookie(c.x,c.y,c.sz+1)}break}}
+for(const b of bullets)for(const c of cookies){if(!c.dead&&Math.hypot(b.x-c.x,b.y-c.y)<c.r){c.dead=true;b.t=9;score+=[20,50,100][c.sz];burst(c);if(c.sz<2){const k=wave>=3&&c.sz===0?3:2;for(let q=0;q<k;q++)addCookie(c.x,c.y,c.sz+1)}break}}
 cookies=cookies.filter(c=>!c.dead);bullets=bullets.filter(b=>b.t<.85);
 // a mitad de oleada entran galletas nuevas desde los bordes
 spawnT+=dt;if(spawnT>Math.max(2.5,7-wave*.6)){spawnT=0;const e=Math.floor(rnd(0,4));addCookie(e===0?-40:e===1?W+40:rnd(0,W),e===2?-40:e===3?H+40:rnd(0,H),Math.random()<.5?1:0)}
@@ -124,7 +131,7 @@ ctx.beginPath();ctx.moveTo(0,-14);ctx.lineTo(10,12);ctx.lineTo(0,6);ctx.lineTo(-
 if(keys.up&&state==='play'){ctx.beginPath();ctx.moveTo(-4,10);ctx.lineTo(0,16+Math.random()*6);ctx.lineTo(4,10);ctx.stroke()}ctx.restore()};
 const draw=dt=>{ctx.clearRect(0,0,W,H);
 parts.forEach(p=>{p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.97;p.vy*=.97});parts=parts.filter(p=>p.t<p.l);
-for(const p of parts){ctx.globalAlpha=1-p.t/p.l;ctx.fillStyle=p.c;ctx.fillRect(p.x,p.y,p.s,p.s)}ctx.globalAlpha=1;
+ctx.textAlign='center';ctx.textBaseline='middle';for(const p of parts){ctx.globalAlpha=1-p.t/p.l;ctx.fillStyle=p.c;if(p.ch){if(p.t>.12&&Math.random()<.08)p.ch=GLY[Math.floor(rnd(0,GLY.length))];ctx.font=`700 ${p.fs}px ui-monospace,Menlo,Consolas,monospace`;ctx.fillText(p.ch,p.x,p.y)}else ctx.fillRect(p.x,p.y,p.s,p.s)}ctx.globalAlpha=1;
 for(const c of cookies){const s=c.spr,d=s.width/2;ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.rot);ctx.shadowColor='rgba(0,0,0,.45)';ctx.shadowBlur=18;ctx.shadowOffsetY=8;ctx.drawImage(s,-d/2,-d/2,d,d);ctx.restore()}
 ctx.fillStyle=INK;for(const b of bullets){ctx.beginPath();ctx.arc(b.x,b.y,1.8,0,TAU);ctx.fill()}
 if(state==='play')drawShip()};
