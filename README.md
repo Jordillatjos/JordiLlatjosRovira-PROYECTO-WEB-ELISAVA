@@ -1,28 +1,25 @@
-# Datos personales como material para publicidad
+# ¿Aceptarías una cookie?
 
-Web interactiva que explica, mediante seis galletas, algunas formas en que los datos de navegación pueden utilizarse en publicidad digital.
+Web interactiva que explica qué datos recogen las webs al aceptar las cookies y cómo los usan. Cada scroll explica un tipo de dato con una animación diferente, con una galleta 3D como hilo conductor.
 
 ## Abrir la web
 
-Abre `index.html` en un navegador. No requiere instalación ni compilación.
+Abre `index.html` en un navegador. No requiere instalación ni compilación. El juego está en `juego/index.html` y se abre desde el último scroll.
 
 ## Recorrido
 
-- Al entrar aparece el aviso de cookies. «Aceptar cookies» muestra la web; «Personalizar cookies» abre la pantalla de palabras que caen y se acumulan, con una única opción para aceptarlas.
-- La portada introduce el tema y el título se escribe y borra en un bucle.
-- La galería contiene seis galletas interactivas con su categoría indicada en la tarjeta. Al pasar el cursor se amplía la galleta; al hacer clic se abre una explicación en otra pestaña.
+- **Home**: «¿Aceptarías una cookie?» con la galleta girando entre su versión realista y una versión de símbolos y números. Solo se puede entrar con el botón ACEPTAR.
+- **Scroll 1 · Datos del dispositivo y del navegador**: datos que se escriben solos, como en un terminal.
+- **Scroll 2 · Privacidad y actividad en otros sitios**: cristales borrosos que entran desde los lados.
+- **Scroll 3 · Medición y estadísticas**: encuadres que siguen las pepitas de chocolate y drones alrededor de la galleta.
+- **Scroll 4 · Publicidad**: anuncios que tapan el texto y hay que cerrar.
+- **Scroll 5 · Preferencias y ajustes**: un panel que la cookie recuerda entre visitas.
+- **Scroll 6 · Cookie Asteroids**: la galleta se parte y abre un juego tipo Asteroids.
 
-## Archivos principales
+## Archivos
 
-- `index.html`: página principal y aviso inicial.
-- `style.css`: estilos, distribución y animaciones.
-- `script.js`: galería, explicaciones y comportamientos interactivos.
-- `cookies-cutouts.png`: imagen de las seis galletas, con fondo transparente y ruta relativa desde `style.css`.
-- `personalidad.md`, `contexto.md`, `criterio.md`, `log.md`: dirección del proyecto y registro.
-- `fichas/`: documentación de las dos pantallas verticales.
+- `index.html`: la web completa (HTML, CSS y JavaScript en un solo archivo; la galleta 3D se dibuja con WebGL).
+- `juego/index.html`: el juego Cookie Asteroids.
+- `personalidad.md`, `contexto.md`, `criterio.md`, `log.md`, `fichas/`: documentación del proceso.
 
-La tipografía usa Inter para títulos y Roboto Mono para textos pequeños. Las fuentes se cargan desde Google Fonts; si no hay conexión, se usan fuentes de reserva.
-
-## Alcance de los datos
-
-Los ejemplos concretos de la web son ficticios, tal como indica el encargo. El proyecto parte de una exportación personal de TikTok mencionada en `contexto.md`, pero la web actual no representa esos datos personales como visualización.
+Tipografías: Orbitron e Inter, desde Google Fonts.
