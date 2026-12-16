@@ -1,22 +1,27 @@
 # Criterio de aceptación
 
+Criterio de la web final «¿Aceptarías una cookie?». El criterio de la web anterior está en el historial del repositorio y en `fichas/web-anterior/`.
+
 ## Requisitos visibles y comprobables
 
-- Al abrir `index.html`, aparece el aviso de cookies antes de usar la página.
-- «Aceptar cookies» cierra el aviso y muestra la página principal.
-- «Personalizar cookies» abre una pantalla oscura donde palabras entran desde fuera del borde superior, caen y se acumulan con rebotes; allí solo hay una acción para aceptar.
-- La página principal muestra seis galletas con el mismo fondo que la web, sin cajas cuadradas visibles.
-- Cada galleta identifica un tipo de cookie. Al hacer clic, se abre otra pestaña con una explicación y un ejemplo de uso publicitario.
-- La galería se adapta a pantallas pequeñas; los rótulos deben permanecer legibles y sin solaparse.
-- El título principal se escribe, espera cuatro segundos, se borra y vuelve a escribirse en bucle.
-- El zoom de las galletas no incluye giro.
-- La paleta es contenida y minimalista; Inter se usa en los títulos y Roboto Mono en los textos o rótulos pequeños.
-- Los ejemplos de datos son ficticios. No se presentan como datos reales de TikTok.
-- Las imágenes del sitio se referencian con rutas relativas.
+- Cada scroll coincide con su plantilla de Figma; la galleta ocupa la posición del círculo de cada plantilla.
+- Todas las líneas tienen el mismo grosor (1 px).
+- Escala de grises y blancos; títulos en Orbitron y textos en Inter. El texto blanco se lee sobre todos los fondos.
+- El tono del fondo cambia en cada scroll con un fundido, no con bloques de color separados.
+- En el home no se puede bajar (rueda, teclado ni táctil) hasta pulsar ACEPTAR; al pulsarlo aparece «Esto es algunas de las cosas que estás aceptando» y la página baja al scroll 1.
+- Los títulos se animan al llegar a cada scroll, sin pasar el ratón por encima.
+- Scroll 3: los encuadres siguen las pepitas y los drones solo aparecen en ese scroll.
+- Scroll 4: los anuncios que tapan el texto se cierran con su botón ×.
+- Scroll 6: la galleta se parte y JUGAR abre el juego en una pestaña nueva.
+- Juego: antes de la primera partida aparece «Cuando te den la oportunidad, rechazalas»; el fondo se oscurece en cada oleada; HOME vuelve a la web.
+- Sonidos: zumbido de drones solo en el scroll 3, bajito; «whoosh» sutil con una nota distinta al cambiar de scroll; en el juego, disparos, explosiones y subida de oleada tipo arcade. No hay sonido al partirse la galleta.
+- La web funciona abriendo `index.html`, sin instalación, y desde GitHub Pages.
 
 ## No sirve si
 
-- El aviso inicial no aparece o sus controles no funcionan.
-- La pantalla de personalización ofrece una opción distinta de aceptar.
-- La composición se vuelve muy colorida o los elementos establecidos se sustituyen sin indicación del usuario.
-- Los textos de la galería se montan unos sobre otros.
+- Se inventa contenido que el usuario no ha dado, o se cambia el diseño sin preguntar antes.
+- Las líneas tienen grosores distintos.
+- La estética se vuelve colorida.
+- El texto no se lee sobre el fondo.
+- Se puede bajar del home sin pulsar ACEPTAR.
+- Los sonidos molestan o suenan fuera de su scroll.

@@ -2,18 +2,18 @@
 
 ## Lo que consta en las instrucciones del proyecto
 
-- La colaboración se centra en diseño y desarrollo web interactivo.
+- Se trabaja por «scrolls»: el usuario pasa plantillas de Figma por partes, en tamaño de escritorio, y la IA edita la web en HTML.
+- No inventar absolutamente nada que el usuario no haya dicho.
+- Si hace falta un cambio en el diseño, preguntar antes de hacerlo.
+- Tono minimalista y futurista, con escalas de grises y blancos y tipografías futuristas y tipo Inter.
 - La conversación y los textos se mantienen en castellano.
-- La implementación acordada usa HTML, CSS y JavaScript sin librerías.
-- Se pide cambiar solo lo necesario, no añadir funcionalidades no solicitadas y respetar la dirección artística definida.
-- Si falta información, hay que decirlo y preguntar; no inventar datos ni atribuciones.
 
-Estas preferencias aparecen en `SOUL.md` y en las instrucciones de este proyecto. Los campos entre corchetes de ese archivo siguen siendo texto de plantilla y no se consideran decisiones confirmadas.
+`SOUL.md` recoge preferencias parecidas (no añadir lo que no se ha pedido, no cambiar la dirección artística sin consultar, decir «no lo sé» en vez de inventar). Los campos entre corchetes de ese archivo siguen siendo texto de plantilla y no se consideran decisiones confirmadas.
 
-## Señales observadas en esta conversación
+## Señales observadas en la conversación
 
-- La dirección visual buscada es minimalista y poco colorida.
-- Para títulos se eligió Inter; para textos y rótulos pequeños, Roboto Mono.
-- Las galletas deben integrarse con el fondo, sin marcos de foto cuadrados.
-- Las correcciones del usuario prevalecen sobre decisiones visuales anteriores: por ejemplo, pidió quitar el giro de las galletas.
-- El usuario pidió que no se invente información y que se pregunte si falta un dato para documentar el proyecto.
+- Cada vez que se añaden líneas, deben tener el mismo grosor que las demás.
+- Las animaciones se disparan al llegar a cada scroll, no al pasar el ratón.
+- El usuario corrige probando el resultado y pidiendo ajustes concretos (más oscuro, más pequeño, un pelín a la izquierda); sus correcciones prevalecen sobre decisiones anteriores, por ejemplo volver a una galleta anterior o quitar un sonido que no le convenció.
+- Prefiere los sonidos bajitos y sutiles en la web; en el juego, de estilo arcade.
+- Cuando la IA decide algo que el usuario no ha especificado (por ejemplo, el aspecto del power-up), lo explica y ofrece cambiarlo.
