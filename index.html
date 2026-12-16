@@ -493,12 +493,15 @@ src.connect(bp);bp.connect(g);out.connect(AC.destination);src.start(now);src.sto
 const moveSnd=(pos,tt)=>{if(mvLast===null){mvLast=pos;mvT=tt;return}const dt=Math.max(.001,tt-mvT),v=(pos-mvLast)/dt;mvT=tt;const dp=pos-mvLast;mvLast=pos;
 if(Math.abs(v)>.35){mvStill=0;const dest=dp>0?Math.ceil(pos-.02):Math.floor(pos+.02);if(!mvOn&&dest!==mvDest&&tt-mvFired>.5){mvOn=true;mvFired=tt;mvDest=dest;whoosh(dp>0?1:-1,dest)}}else if(mvOn&&(mvStill+=dt)>.3)mvOn=false};
 let crackDone=false;const crackSnd=v=>{if(v>.04&&!crackDone){crackDone=true;crack()}else if(v<.01)crackDone=false};
-const crack=()=>{if(!AC||document.hidden)return;const now=AC.currentTime,len=.55,buf=AC.createBuffer(1,AC.sampleRate*len|0,AC.sampleRate),d=buf.getChannelData(0),sr=AC.sampleRate;
-// crujido: muchos chasquidos cortos que se van apagando
-for(let k=0;k<70;k++){const t0=Math.pow(Math.random(),1.8)*len*.85,a=(1-t0/len)*(.4+Math.random()*.6),n=(sr*(.002+Math.random()*.006))|0,st=(t0*sr)|0;for(let i=0;i<n&&st+i<d.length;i++)d[st+i]+=(Math.random()*2-1)*a*Math.exp(-i/(n*.3))}
-const src=AC.createBufferSource();src.buffer=buf;const hp=AC.createBiquadFilter();hp.type='bandpass';hp.frequency.value=2200;hp.Q.value=.8;const g=AC.createGain();g.gain.value=.16;src.connect(hp);hp.connect(g);g.connect(AC.destination);src.start(now);
-// golpe grave al separarse los trozos
-const o=AC.createOscillator(),og=AC.createGain();o.type='sine';o.frequency.setValueAtTime(140,now);o.frequency.exponentialRampToValueAtTime(48,now+.25);og.gain.setValueAtTime(0,now);og.gain.linearRampToValueAtTime(.12,now+.01);og.gain.exponentialRampToValueAtTime(.0005,now+.3);o.connect(og);og.connect(AC.destination);o.start(now);o.stop(now+.32)};
+const crack=()=>{if(!AC||document.hidden)return;const now=AC.currentTime,sr=AC.sampleRate,len=.7,buf=AC.createBuffer(1,sr*len|0,sr),d=buf.getChannelData(0);
+// grano: ráfaga corta de ruido suavizada (cada miga con su propio "color")
+const grain=(t0,amp,ms,soft)=>{const n=(sr*ms/1000)|0,st=(t0*sr)|0;let y=0;for(let i=0;i<n&&st+i<d.length;i++){y+=(Math.random()*2-1-y)*soft;d[st+i]+=y*amp*Math.exp(-i/(n*.35))}};
+grain(0,.9,14,.55);grain(.012,.6,10,.45);grain(.03,.45,12,.35);          // el "crac" inicial al romperse
+for(let k=0;k<55;k++){const t0=.03+Math.pow(Math.random(),1.6)*.32;grain(t0,(1-t0/.4)*(.15+Math.random()*.35),3+Math.random()*7,.25+Math.random()*.4)} // crujido seco
+for(let k=0;k<14;k++){const t0=.3+Math.random()*.38;grain(t0,.05+Math.random()*.08,2+Math.random()*3,.4)} // migas que caen
+const src=AC.createBufferSource();src.buffer=buf;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3200;lp.Q.value=.5;
+const body=AC.createBiquadFilter();body.type='peaking';body.frequency.value=650;body.Q.value=1;body.gain.value=5;
+const g=AC.createGain();g.gain.value=.07;src.connect(body);body.connect(lp);lp.connect(g);g.connect(AC.destination);src.start(now)};
 let droneLast=-1;const droneSnd=v=>{if(!droneG)return;const tgt=document.hidden?0:v*DRONE_VOL;if(Math.abs(tgt-droneLast)<.0005)return;droneLast=tgt;droneG.gain.setTargetAtTime(tgt,AC.currentTime,.25)};
 document.addEventListener('visibilitychange',()=>{if(droneG)droneSnd(0)});
 document.getElementById('accept').addEventListener('click',()=>{audioInit();if(msg.classList.contains('on'))return;msgText.textContent='Esto es algunas de las cosas que estás aceptando';delete msgText.dataset.orig;msg.classList.add('on');setTimeout(()=>scramble(msgText),250);
