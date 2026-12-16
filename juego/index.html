@@ -18,7 +18,8 @@ html,body{height:100%;overflow:hidden;font-family:"Inter",sans-serif;touch-actio
 :root{--bg:#ebebed;--ink:#111114;--line:rgba(17,17,20,.35)}
 body{color:var(--ink);background-color:var(--bg);background-image:radial-gradient(ellipse 60% 50% at 38% 24%,rgba(255,255,255,.14),rgba(255,255,255,0) 72%),radial-gradient(ellipse 125% 105% at 50% 42%,rgba(0,0,0,0) 45%,rgba(0,0,0,.45) 100%);transition:background-color 1.4s ease,color 1.4s ease}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
-.hud{position:fixed;top:max(18px,env(safe-area-inset-top));left:24px;right:24px;display:flex;justify-content:space-between;font-family:"Orbitron",sans-serif;font-weight:700;font-size:15px;pointer-events:none}
+.hud{position:fixed;align-items:flex-end;top:max(18px,env(safe-area-inset-top));left:24px;right:24px;display:flex;justify-content:space-between;font-family:"Orbitron",sans-serif;font-weight:700;font-size:15px;pointer-events:none}
+.home{display:inline-flex;align-items:center;pointer-events:auto;font-family:"Orbitron",sans-serif;font-weight:700;font-size:11px;letter-spacing:.08em;color:var(--ink);text-decoration:none;border:1px solid var(--ink);padding:0 16px;min-height:32px;margin-bottom:14px}.home:hover{background:var(--ink);color:var(--bg)}
 .hud small{display:block;font-family:"Inter",sans-serif;font-weight:400;font-size:11px;opacity:.5;margin-bottom:4px}
 .lives{display:flex;gap:8px;margin-top:2px}
 .card{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none}
@@ -42,7 +43,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 <body>
 <canvas id="c"></canvas>
 <div class="msg" id="msg" role="status" aria-live="polite"><p id="msgText"></p></div>
-<div class="hud"><div><small>Puntos</small><span id="score">0</span></div><div style="text-align:center"><small>Oleada</small><span id="wave">1</span><small id="rapid" style="margin:6px 0 0;opacity:.7"></small></div><div style="text-align:right"><small>Vidas</small><div class="lives" id="lives"></div></div></div>
+<div class="hud"><div><a class="home" id="home" href="../index.html" target="_top">HOME</a><small>Puntos</small><span id="score">0</span></div><div style="text-align:center;position:relative"><small>Oleada</small><span id="wave">1</span><small id="rapid" style="position:absolute;top:100%;left:50%;transform:translateX(-50%);white-space:nowrap;margin:6px 0 0;opacity:.7"></small></div><div style="text-align:right"><small>Vidas</small><div class="lives" id="lives"></div></div></div>
 <div class="card" id="start"><div><h1>COOKIE ASTEROIDS</h1><p>Esquiva y destruye las galletas. Las grandes se rompen en trozos más pequeños.<br><kbd>←</kbd> <kbd>→</kbd> girar · <kbd>↑</kbd> avanzar · <kbd>espacio</kbd> disparar</p><button class="btn" id="play" type="button">JUGAR</button></div></div>
 <div class="card hidden" id="over"><div><h1>FIN DE LA PARTIDA</h1><p id="final">0 puntos</p><button class="btn" id="again" type="button">OTRA VEZ</button></div></div>
 <div class="touch" id="touch"><div><button data-k="left" type="button" aria-label="Girar a la izquierda">◀</button><button data-k="right" type="button" aria-label="Girar a la derecha">▶</button></div><div><button data-k="up" type="button" aria-label="Avanzar">▲</button><button data-k="fire" type="button" aria-label="Disparar">●</button></div></div>
