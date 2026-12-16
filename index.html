@@ -417,7 +417,7 @@ const tick=t=>{const g=target(),k=reduce?1:.14,tt=t/1000;moveSnd(g.si+g.se,tt);
 for(const p of['x','y','d','rx','ry','rz'])cur[p]+=(g[p]-cur[p])*k;
 const idle=reduce?0:1-g.e*.7,fy=Math.sin(tt*1.3)*5*idle,fz=Math.sin(tt*.9)*3*idle,fx=Math.sin(tt*.7)*4*idle;
 {const R=rot(cur.rx+fx,cur.ry,cur.rz+fz),Sz=cur.d*.85/1.68,vis=(g.si===2?Math.max(0,(g.se-.75)/.25):g.si===3?Math.max(0,1-g.se/.25):0)*(R[8]>.25?1:0);droneSnd(g.si===2?Math.max(0,(g.se-.75)/.25):g.si===3?Math.max(0,1-g.se/.25):0);const dt=spinLast?Math.min(.1,(t-spinLast)/1000):0;spinLast=t;homeW=g.si===0?1-ss(0,.06,g.se):0;if(!reduce){spinAcc+=dt*(24*homeW+spinVel);spinVel*=Math.exp(-dt*.9)}
-const atHome=g.si===0&&g.se<.03&&!reduce;const split=g.si===5?ss(.55,1,g.se):0;splitR=[cur.rx+fx,cur.ry,cur.rz+fz];render(cur.x,cur.y+fy,Sz,R,drones(t,cur.x,cur.y+fy,Sz,vis),t,atHome,split);if(atHome){const pt=portal(t,cur.y+fy,Sz*.84);composite(pt.line<0?(pt.up?1e6:-1e6):pt.line,pt.up,pt.lo,t)}track(R,Sz,cur.x,cur.y+fy,vis,t)}
+const atHome=g.si===0&&g.se<.03&&!reduce;const split=g.si===5?ss(.55,1,g.se):0;crackSnd(split);splitR=[cur.rx+fx,cur.ry,cur.rz+fz];render(cur.x,cur.y+fy,Sz,R,drones(t,cur.x,cur.y+fy,Sz,vis),t,atHome,split);if(atHome){const pt=portal(t,cur.y+fy,Sz*.84);composite(pt.line<0?(pt.up?1e6:-1e6):pt.line,pt.up,pt.lo,t)}track(R,Sz,cur.x,cur.y+fy,vis,t)}
 requestAnimationFrame(tick)};
 requestAnimationFrame(tick);
 
@@ -485,13 +485,20 @@ const am=AC.createGain();am.gain.value=.75;const amo=AC.createOscillator(),amg=A
 lp.disconnect();lp.connect(am);am.connect(droneG)};
 // --- sonido de movimiento: un "whoosh" suave cada vez que la galleta cambia de sitio ---
 let mvDest=null,mvLast=null,mvT=0,mvOn=false,mvStill=0,mvFired=-9;
-const whoosh=dir=>{if(!AC||document.hidden)return;const now=AC.currentTime,len=1.1,buf=AC.createBuffer(1,AC.sampleRate*len|0,AC.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
-const src=AC.createBufferSource();src.buffer=buf;const bp=AC.createBiquadFilter();bp.type='bandpass';bp.Q.value=1.4;bp.frequency.setValueAtTime(260,now);bp.frequency.exponentialRampToValueAtTime(dir>0?1500:1100,now+.38);bp.frequency.exponentialRampToValueAtTime(320,now+len);
-const g=AC.createGain();g.gain.setValueAtTime(0,now);g.gain.linearRampToValueAtTime(.07,now+.3);g.gain.exponentialRampToValueAtTime(.0005,now+len);
+const WH_TONES=[392,466,523,622,698,784,932,1047];const whoosh=(dir,dest)=>{const f0=WH_TONES[((dest|0)%WH_TONES.length+WH_TONES.length)%WH_TONES.length];if(!AC||document.hidden)return;const now=AC.currentTime,len=1.1,buf=AC.createBuffer(1,AC.sampleRate*len|0,AC.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+const src=AC.createBufferSource();src.buffer=buf;const bp=AC.createBiquadFilter();bp.type='bandpass';bp.Q.value=5;bp.frequency.setValueAtTime(f0*.6,now);bp.frequency.exponentialRampToValueAtTime(f0,now+.35);bp.frequency.exponentialRampToValueAtTime(f0*.7,now+len);
+const g=AC.createGain();g.gain.setValueAtTime(0,now);g.gain.linearRampToValueAtTime(.035,now+.3);g.gain.exponentialRampToValueAtTime(.0005,now+len);
 let out=g;if(AC.createStereoPanner){const pn=AC.createStereoPanner();pn.pan.setValueAtTime(-.35*dir,now);pn.pan.linearRampToValueAtTime(.35*dir,now+len);g.connect(pn);out=pn}
 src.connect(bp);bp.connect(g);out.connect(AC.destination);src.start(now);src.stop(now+len)};
 const moveSnd=(pos,tt)=>{if(mvLast===null){mvLast=pos;mvT=tt;return}const dt=Math.max(.001,tt-mvT),v=(pos-mvLast)/dt;mvT=tt;const dp=pos-mvLast;mvLast=pos;
-if(Math.abs(v)>.35){mvStill=0;const dest=dp>0?Math.ceil(pos-.02):Math.floor(pos+.02);if(!mvOn&&dest!==mvDest&&tt-mvFired>.5){mvOn=true;mvFired=tt;mvDest=dest;whoosh(dp>0?1:-1)}}else if(mvOn&&(mvStill+=dt)>.3)mvOn=false};
+if(Math.abs(v)>.35){mvStill=0;const dest=dp>0?Math.ceil(pos-.02):Math.floor(pos+.02);if(!mvOn&&dest!==mvDest&&tt-mvFired>.5){mvOn=true;mvFired=tt;mvDest=dest;whoosh(dp>0?1:-1,dest)}}else if(mvOn&&(mvStill+=dt)>.3)mvOn=false};
+let crackDone=false;const crackSnd=v=>{if(v>.04&&!crackDone){crackDone=true;crack()}else if(v<.01)crackDone=false};
+const crack=()=>{if(!AC||document.hidden)return;const now=AC.currentTime,len=.55,buf=AC.createBuffer(1,AC.sampleRate*len|0,AC.sampleRate),d=buf.getChannelData(0),sr=AC.sampleRate;
+// crujido: muchos chasquidos cortos que se van apagando
+for(let k=0;k<70;k++){const t0=Math.pow(Math.random(),1.8)*len*.85,a=(1-t0/len)*(.4+Math.random()*.6),n=(sr*(.002+Math.random()*.006))|0,st=(t0*sr)|0;for(let i=0;i<n&&st+i<d.length;i++)d[st+i]+=(Math.random()*2-1)*a*Math.exp(-i/(n*.3))}
+const src=AC.createBufferSource();src.buffer=buf;const hp=AC.createBiquadFilter();hp.type='bandpass';hp.frequency.value=2200;hp.Q.value=.8;const g=AC.createGain();g.gain.value=.16;src.connect(hp);hp.connect(g);g.connect(AC.destination);src.start(now);
+// golpe grave al separarse los trozos
+const o=AC.createOscillator(),og=AC.createGain();o.type='sine';o.frequency.setValueAtTime(140,now);o.frequency.exponentialRampToValueAtTime(48,now+.25);og.gain.setValueAtTime(0,now);og.gain.linearRampToValueAtTime(.12,now+.01);og.gain.exponentialRampToValueAtTime(.0005,now+.3);o.connect(og);og.connect(AC.destination);o.start(now);o.stop(now+.32)};
 let droneLast=-1;const droneSnd=v=>{if(!droneG)return;const tgt=document.hidden?0:v*DRONE_VOL;if(Math.abs(tgt-droneLast)<.0005)return;droneLast=tgt;droneG.gain.setTargetAtTime(tgt,AC.currentTime,.25)};
 document.addEventListener('visibilitychange',()=>{if(droneG)droneSnd(0)});
 document.getElementById('accept').addEventListener('click',()=>{audioInit();if(msg.classList.contains('on'))return;msgText.textContent='Esto es algunas de las cosas que estás aceptando';delete msgText.dataset.orig;msg.classList.add('on');setTimeout(()=>scramble(msgText),250);
