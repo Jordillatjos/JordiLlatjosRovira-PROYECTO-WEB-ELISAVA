@@ -42,7 +42,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 <body>
 <canvas id="c"></canvas>
 <div class="msg" id="msg" role="status" aria-live="polite"><p id="msgText"></p></div>
-<div class="hud"><div><small>Puntos</small><span id="score">0</span></div><div style="text-align:center"><small>Oleada</small><span id="wave">1</span></div><div style="text-align:right"><small>Vidas</small><div class="lives" id="lives"></div></div></div>
+<div class="hud"><div><small>Puntos</small><span id="score">0</span></div><div style="text-align:center"><small>Oleada</small><span id="wave">1</span><small id="rapid" style="margin:6px 0 0;opacity:.7"></small></div><div style="text-align:right"><small>Vidas</small><div class="lives" id="lives"></div></div></div>
 <div class="card" id="start"><div><h1>COOKIE ASTEROIDS</h1><p>Esquiva y destruye las galletas. Las grandes se rompen en trozos más pequeños.<br><kbd>←</kbd> <kbd>→</kbd> girar · <kbd>↑</kbd> avanzar · <kbd>espacio</kbd> disparar</p><button class="btn" id="play" type="button">JUGAR</button></div></div>
 <div class="card hidden" id="over"><div><h1>FIN DE LA PARTIDA</h1><p id="final">0 puntos</p><button class="btn" id="again" type="button">OTRA VEZ</button></div></div>
 <div class="touch" id="touch"><div><button data-k="left" type="button" aria-label="Girar a la izquierda">◀</button><button data-k="right" type="button" aria-label="Girar a la derecha">▶</button></div><div><button data-k="up" type="button" aria-label="Avanzar">▲</button><button data-k="fire" type="button" aria-label="Disparar">●</button></div></div>
@@ -75,12 +75,12 @@ const SIZES=[46,26,14],sprites=SIZES.map((R,i)=>Array.from({length:4},(_,k)=>coo
 // --- estado ---
 const keys={left:false,right:false,up:false,fire:false};
 // tono del fondo por oleada: muy claro al principio y más oscuro en cada oleada
-let INK='#111114',spawnT=0,waveT=0;const WAVE_TIME=12;
+let INK='#111114',spawnT=0,waveT=0,pups=[],pupT=0,pupNext=14,rapid=0;const RAPID_TIME=30;const WAVE_TIME=12;
 const tone=()=>{const L=Math.max(.05,.93-(wave-1)*.11),v=Math.round(L*255),bg=`rgb(${v},${v},${Math.min(255,v+2)})`;INK=L>.5?'#111114':'#ffffff';
 const r=document.documentElement.style;r.setProperty('--bg',bg);r.setProperty('--ink',INK);r.setProperty('--line',L>.5?'rgba(17,17,20,.35)':'rgba(255,255,255,.3)')};
 let ship,cookies,bullets,parts,score,lives,wave,state='start',fireCd=0,inv=0,lastT=0;
 const $=id=>document.getElementById(id);
-const hud=()=>{$('score').textContent=score;$('wave').textContent=wave;$('lives').innerHTML=Array.from({length:lives},()=>'<svg width="14" height="14" viewBox="0 0 14 14"><path d="M7 1L12 13L7 10L2 13Z" fill="none" stroke="currentColor"/></svg>').join('')};
+const hud=()=>{$('score').textContent=score;$('wave').textContent=wave;$('rapid').textContent=rapid>0?'Disparo rápido · '+Math.ceil(rapid)+' s':'';$('lives').innerHTML=Array.from({length:lives},()=>'<svg width="14" height="14" viewBox="0 0 14 14"><path d="M7 1L12 13L7 10L2 13Z" fill="none" stroke="currentColor"/></svg>').join('')};
 const spawnWave=()=>{tone();waveT=0;const n=4+Math.floor(wave*1.5);for(let i=0;i<n;i++){let x,y;do{x=rnd(0,W);y=rnd(0,H)}while(Math.hypot(x-ship.x,y-ship.y)<220);addCookie(x,y,0)}};
 const addCookie=(x,y,sz)=>{const sp=(1+sz*.6)*rnd(45,85)*(1+wave*.13),a=rnd(0,TAU);cookies.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,r:SIZES[sz],sz,rot:rnd(0,TAU),vr:rnd(-1,1)*.8,spr:sprites[sz][Math.floor(rnd(0,4))]})};
 // explosión en glifos (números y símbolos), como la galleta de la portada
@@ -90,7 +90,7 @@ for(let y=GCELL/2;y<d;y+=GCELL)for(let x=GCELL/2;x<d;x+=GCELL){const i=(Math.flo
 out.push({dx:x-d/2,dy:y-d/2,ch:GLY[Math.min(GLY.length-1,Math.floor(L*GLY.length))],c:`rgb(${id[i]},${id[i+1]},${id[i+2]})`})}glyphMap.set(spr,out);return out};
 const burst=c=>{const co=Math.cos(c.rot),si=Math.sin(c.rot);for(const q of cellsOf(c.spr)){const ox=q.dx*co-q.dy*si,oy=q.dx*si+q.dy*co,dist=Math.hypot(ox,oy)||1,s=rnd(60,240);
 parts.push({x:c.x+ox,y:c.y+oy,vx:c.vx*.4+ox/dist*s+rnd(-30,30),vy:c.vy*.4+oy/dist*s+rnd(-30,30),l:rnd(.5,1.1),t:0,c:q.c,ch:q.ch,fs:GCELL+3})}};
-const reset=()=>{ship={x:W/2,y:H/2,a:-Math.PI/2,vx:0,vy:0};cookies=[];bullets=[];parts=[];score=0;lives=3;wave=1;inv=1.5;spawnT=0;spawnWave();hud()};
+const reset=()=>{ship={x:W/2,y:H/2,a:-Math.PI/2,vx:0,vy:0};cookies=[];bullets=[];parts=[];score=0;lives=3;wave=1;inv=1.5;spawnT=0;pups=[];pupT=0;pupNext=rnd(10,16);rapid=0;spawnWave();hud()};
 const crumbs=(x,y,n,col)=>{for(let i=0;i<n;i++){const a=rnd(0,TAU),s=rnd(40,220);parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:rnd(.4,1),t:0,c:col||(Math.random()<.7?'#d39a57':'#3a2010'),s:rnd(1.5,3.5)})}};
 const wrap=o=>{const m=o.r||0;if(o.x<-m)o.x+=W+2*m;if(o.x>W+m)o.x-=W+2*m;if(o.y<-m)o.y+=H+2*m;if(o.y>H+m)o.y-=H+2*m};
 const start=()=>{reset();state='play';$('start').classList.add('hidden');$('over').classList.add('hidden')};
@@ -116,7 +116,7 @@ if(keys.left)ship.a-=3.6*dt;if(keys.right)ship.a+=3.6*dt;
 if(keys.up){ship.vx+=Math.cos(ship.a)*260*dt;ship.vy+=Math.sin(ship.a)*260*dt;if(Math.random()<.6)parts.push({x:ship.x-Math.cos(ship.a)*12,y:ship.y-Math.sin(ship.a)*12,vx:-Math.cos(ship.a+rnd(-.3,.3))*rnd(80,160),vy:-Math.sin(ship.a+rnd(-.3,.3))*rnd(80,160),l:.35,t:0,c:INK,s:1.6})}
 const fr=Math.pow(.5,dt*1.4);ship.vx*=fr;ship.vy*=fr;ship.x+=ship.vx*dt;ship.y+=ship.vy*dt;wrap(ship);
 fireCd-=dt;inv-=dt;
-if(keys.fire&&fireCd<=0){fireCd=.27;bullets.push({x:ship.x+Math.cos(ship.a)*14,y:ship.y+Math.sin(ship.a)*14,vx:Math.cos(ship.a)*560+ship.vx,vy:Math.sin(ship.a)*560+ship.vy,t:0})}
+if(keys.fire&&fireCd<=0){fireCd=rapid>0?.09:.27;bullets.push({x:ship.x+Math.cos(ship.a)*14,y:ship.y+Math.sin(ship.a)*14,vx:Math.cos(ship.a)*560+ship.vx,vy:Math.sin(ship.a)*560+ship.vy,t:0})}
 bullets.forEach(b=>{b.x+=b.vx*dt;b.y+=b.vy*dt;b.t+=dt;wrap(b)});bullets=bullets.filter(b=>b.t<.85);
 cookies.forEach(c=>{c.x+=c.vx*dt;c.y+=c.vy*dt;c.rot+=c.vr*dt;wrap(c)});
 for(const b of bullets)for(const c of cookies){if(!c.dead&&Math.hypot(b.x-c.x,b.y-c.y)<c.r){c.dead=true;b.t=9;score+=[20,50,100][c.sz];burst(c);if(c.sz<2){const k=wave>=3&&c.sz===0?3:2;for(let q=0;q<k;q++)addCookie(c.x,c.y,c.sz+1)}break}}
@@ -124,6 +124,9 @@ cookies=cookies.filter(c=>!c.dead);bullets=bullets.filter(b=>b.t<.85);
 // a mitad de oleada entran galletas nuevas desde los bordes
 spawnT+=dt;if(spawnT>Math.max(2.5,7-wave*.6)){spawnT=0;const e=Math.floor(rnd(0,4));addCookie(e===0?-40:e===1?W+40:rnd(0,W),e===2?-40:e===3?H+40:rnd(0,H),Math.random()<.5?1:0)}
 if(inv<=0)for(const c of cookies){if(Math.hypot(ship.x-c.x,ship.y-c.y)<c.r+11){crumbs(ship.x,ship.y,40,INK);lives--;inv=1.6;ship.x=W/2;ship.y=H/2;ship.vx=ship.vy=0;if(lives<=0){state='over';$('final').textContent=score+' puntos · oleada '+wave;$('over').classList.remove('hidden')}break}}
+pupT+=dt;if(pupT>pupNext){pupT=0;pupNext=rnd(16,26);let x,y;do{x=rnd(60,W-60);y=rnd(60,H-60)}while(Math.hypot(x-ship.x,y-ship.y)<200);const a=rnd(0,TAU);pups.push({x,y,vx:Math.cos(a)*30,vy:Math.sin(a)*30,t:0,r:0})}
+pups.forEach(u=>{u.t+=dt;u.r+=dt*1.6;u.x+=u.vx*dt;u.y+=u.vy*dt;wrap(u);if(Math.hypot(ship.x-u.x,ship.y-u.y)<22){u.got=true;rapid=RAPID_TIME;for(let i=0;i<26;i++){const a=rnd(0,TAU),v=rnd(60,200);parts.push({x:u.x,y:u.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:rnd(.4,.8),t:0,c:INK,ch:GLY[Math.floor(rnd(0,GLY.length))],fs:10})}}});
+pups=pups.filter(u=>!u.got&&u.t<12);if(rapid>0)rapid=Math.max(0,rapid-dt);
 waveT+=dt;if(!cookies.length||waveT>WAVE_TIME){wave++;spawnWave()}
 hud()};
 const drawShip=()=>{if(inv>0&&Math.floor(inv*8)%2)return;ctx.save();ctx.translate(ship.x,ship.y);ctx.rotate(ship.a+Math.PI/2);ctx.strokeStyle=INK;ctx.lineWidth=1.6;ctx.lineJoin='round';
@@ -133,6 +136,7 @@ const draw=dt=>{ctx.clearRect(0,0,W,H);
 parts.forEach(p=>{p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.97;p.vy*=.97});parts=parts.filter(p=>p.t<p.l);
 ctx.textAlign='center';ctx.textBaseline='middle';for(const p of parts){ctx.globalAlpha=1-p.t/p.l;ctx.fillStyle=p.c;if(p.ch){if(p.t>.12&&Math.random()<.08)p.ch=GLY[Math.floor(rnd(0,GLY.length))];ctx.font=`700 ${p.fs}px ui-monospace,Menlo,Consolas,monospace`;ctx.fillText(p.ch,p.x,p.y)}else ctx.fillRect(p.x,p.y,p.s,p.s)}ctx.globalAlpha=1;
 for(const c of cookies){const s=c.spr,d=s.width/2;ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.rot);ctx.shadowColor='rgba(0,0,0,.45)';ctx.shadowBlur=18;ctx.shadowOffsetY=8;ctx.drawImage(s,-d/2,-d/2,d,d);ctx.restore()}
+for(const u of pups){if(u.t>9.5&&Math.floor(u.t*8)%2)continue;const k=1+Math.sin(u.t*4)*.08;ctx.save();ctx.translate(u.x,u.y);ctx.strokeStyle=INK;ctx.lineWidth=1;ctx.save();ctx.rotate(u.r);ctx.scale(k,k);ctx.strokeRect(-12,-12,24,24);ctx.restore();ctx.beginPath();ctx.arc(0,0,19*k,0,TAU);ctx.globalAlpha=.35;ctx.stroke();ctx.globalAlpha=1;ctx.fillStyle=INK;ctx.font='700 10px Orbitron,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('x3',0,1);ctx.restore()}
 ctx.fillStyle=INK;for(const b of bullets){ctx.beginPath();ctx.arc(b.x,b.y,1.8,0,TAU);ctx.fill()}
 if(state==='play')drawShip()};
 const loop=t=>{const dt=Math.min(.033,(t-lastT)/1000||0);lastT=t;step(dt);draw(dt);requestAnimationFrame(loop)};
